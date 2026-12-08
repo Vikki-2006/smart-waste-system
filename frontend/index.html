@@ -1,98 +1,839 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Waste Dashboard</title>
-    <!-- Google Fonts for Modern Typography -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>SmartWaste.AI — Tamil Nadu Smart Waste Management Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="style.css">
-    <!-- Font Awesome for Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="dark-theme">
-    
-    <nav class="sidebar">
-        <div class="logo">
-            <i class="fa-solid fa-leaf"></i>
-            <h2>SmartWaste.AI</h2>
+<body>
+    <div class="app-shell">
+        <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-emblem">
+                    <i class="fa-solid fa-leaf"></i>
+                </div>
+                <div class="brand-text">
+                    <div class="brand-name">SmartWaste<span>.AI</span></div>
+                    <div class="brand-tag" data-i18n="brand_sub">Tamil Nadu SWM Command</div>
+                </div>
+                <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close Menu">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="sidebar-scroll">
+                <div class="nav-group">
+                    <div class="nav-label" data-i18n="nav_core">Command Center</div>
+                    <ul class="nav-list">
+                        <li><button class="nav-item active" data-view="dashboard"><i class="fa-solid fa-chart-pie"></i><span data-i18n="nav_dashboard">Operations Dashboard</span></button></li>
+                        <li><button class="nav-item" data-view="bins"><i class="fa-solid fa-dumpster"></i><span data-i18n="nav_bins">Smart Bin Management</span><span id="navFullBadge" class="nav-pill danger">0</span></button></li>
+                        <li><button class="nav-item" data-view="predictions"><i class="fa-solid fa-brain"></i><span data-i18n="nav_ai">AI Prediction Center</span></button></li>
+                        <li><button class="nav-item" data-view="routes"><i class="fa-solid fa-route"></i><span data-i18n="nav_routes">Route Optimization</span></button></li>
+                    </ul>
+                </div>
+
+                <div class="nav-group">
+                    <div class="nav-label" data-i18n="nav_ops">Municipal Operations</div>
+                    <ul class="nav-list">
+                        <li><button class="nav-item" data-view="collections"><i class="fa-solid fa-truck-fast"></i><span data-i18n="nav_collections">Collection &amp; Fleet</span><span id="navPendingBadge" class="nav-pill warn">0</span></button></li>
+                        <li><button class="nav-item" data-view="locations"><i class="fa-solid fa-map-location-dot"></i><span data-i18n="nav_locations">Ward &amp; District Mgmt</span></button></li>
+                        <li><button class="nav-item" data-view="complaints"><i class="fa-solid fa-bullhorn"></i><span data-i18n="nav_complaints">Citizen Complaints</span><span id="navComplaintsBadge" class="nav-pill info">0</span></button></li>
+                    </ul>
+                </div>
+
+                <div class="nav-group">
+                    <div class="nav-label" data-i18n="nav_gov">Governance</div>
+                    <ul class="nav-list">
+                        <li><button class="nav-item" data-view="admin"><i class="fa-solid fa-shield-halved"></i><span data-i18n="nav_admin">Admin &amp; Reports</span></button></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-card">
+                    <div class="user-avatar" id="userAvatar">G</div>
+                    <div class="user-meta">
+                        <div class="user-name" id="userName">Public Viewer</div>
+                        <div class="user-role" id="userRole">Citizen / Guest</div>
+                    </div>
+                    <button id="authActionBtn" class="icon-btn" title="Sign In / Out">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="main-area">
+            <div class="topbar-wrap">
+            <div class="tricolour-bar" aria-hidden="true"></div>
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button id="openSidebarBtn" class="icon-btn mobile-only" aria-label="Open Menu">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div>
+                        <div class="gov-kicker"><i class="fa-solid fa-location-dot"></i> <span data-i18n="state_label">State of Tamil Nadu &bull; Swachh Bharat Mission (Urban)</span></div>
+                        <h1 id="pageTitle">Operations Dashboard</h1>
+                    </div>
+                </div>
+
+                <div class="topbar-actions">
+                    <!-- Tamil Nadu Jurisdiction Selector -->
+                    <div class="jurisdiction-bar">
+                        <select id="globalDistrictFilter" title="Select Tamil Nadu District">
+                            <option value="">All TN Districts</option>
+                        </select>
+                        <select id="globalLocalBodyFilter" title="Select Corporation / Municipality / Town Panchayat">
+                            <option value="">All Local Bodies</option>
+                        </select>
+                    </div>
+
+                    <button id="langToggleBtn" class="btn btn-secondary btn-sm" title="Switch English / Tamil">
+                        <i class="fa-solid fa-language"></i>
+                        <span id="langToggleText">தமிழ்</span>
+                    </button>
+
+                    <button id="themeToggleBtn" class="btn btn-sm theme-pill" title="Switch between Dark and Light mode">
+                        <i id="themeIcon" class="fa-solid fa-sun"></i>
+                        <span id="themeLabel">Dark Mode</span>
+                    </button>
+
+                    <button id="simulateBtn" class="btn btn-secondary btn-sm" title="Trigger simulated IoT fill update (clearly tagged as simulated)">
+                        <i class="fa-solid fa-flask"></i>
+                        <span data-i18n="btn_simulate">Simulate IoT</span>
+                    </button>
+
+                    <button id="refreshAllBtn" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                        <span data-i18n="btn_refresh">Refresh</span>
+                    </button>
+
+                    <button id="topLoginBtn" class="btn btn-outline btn-sm">
+                        <i class="fa-solid fa-user-shield"></i>
+                        <span id="topLoginText">Sign In</span>
+                    </button>
+                </div>
+            </header>
+            </div>
+
+            <main class="view-container">
+                <!-- ==================== 1. OPERATIONS DASHBOARD ==================== -->
+                <section id="view-dashboard" class="view active">
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-head"><span data-i18n="kpi_total_bins">Total Waste Bins</span><span class="kpi-icon blue"><i class="fa-solid fa-dumpster"></i></span></div>
+                            <div class="kpi-value" id="kpiTotalBins">-</div>
+                            <div class="kpi-foot" id="kpiBinsBreakdown">-</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-head"><span data-i18n="kpi_full_bins">Full &amp; Overflowing</span><span class="kpi-icon red"><i class="fa-solid fa-triangle-exclamation"></i></span></div>
+                            <div class="kpi-value text-danger" id="kpiFullBins">-</div>
+                            <div class="kpi-foot" id="kpiWarningBins">-</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-head"><span data-i18n="kpi_empty_bins">Empty Bins</span><span class="kpi-icon green"><i class="fa-solid fa-circle-check"></i></span></div>
+                            <div class="kpi-value text-success" id="kpiEmptyBins">-</div>
+                            <div class="kpi-foot" id="kpiNormalBins">-</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-head"><span data-i18n="kpi_waste_today">Waste Collected Today</span><span class="kpi-icon teal"><i class="fa-solid fa-scale-balanced"></i></span></div>
+                            <div class="kpi-value text-teal" id="kpiWasteToday">-</div>
+                            <div class="kpi-foot" id="kpiTotalTonnes">-</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-head"><span data-i18n="kpi_pending">Pending Collections</span><span class="kpi-icon amber"><i class="fa-solid fa-clock"></i></span></div>
+                            <div class="kpi-value text-warning" id="kpiPending">-</div>
+                            <div class="kpi-foot" id="kpiMissedFoot">-</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-head"><span data-i18n="kpi_vehicles">Active Vehicles</span><span class="kpi-icon indigo"><i class="fa-solid fa-truck"></i></span></div>
+                            <div class="kpi-value" id="kpiActiveVehicles">-</div>
+                            <div class="kpi-foot" id="kpiSegFoot">-</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-head"><span data-i18n="kpi_ai_alerts">AI Overflow Alerts</span><span class="kpi-icon purple"><i class="fa-solid fa-brain"></i></span></div>
+                            <div class="kpi-value text-purple" id="kpiAiAlerts">-</div>
+                            <div class="kpi-foot" id="kpiAnomaliesFoot">-</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-head"><span data-i18n="kpi_complaints">Open Complaints</span><span class="kpi-icon amber"><i class="fa-solid fa-bullhorn"></i></span></div>
+                            <div class="kpi-value text-warning" id="kpiOpenComplaints">-</div>
+                            <div class="kpi-foot"><button class="btn-link" data-jump="complaints" data-i18n="view_portal">Open Grievance Portal &rarr;</button></div>
+                        </div>
+                    </div>
+
+                    <div class="grid-2-1">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 data-i18n="chart_collection_perf">Collection Performance Analytics</h3>
+                                    <p class="card-sub">Waste collected in kg &amp; metric tonnes</p>
+                                </div>
+                                <div class="segmented" id="dashPeriodTabs">
+                                    <button class="seg-btn" data-period="daily">Daily</button>
+                                    <button class="seg-btn active" data-period="weekly">Weekly</button>
+                                    <button class="seg-btn" data-period="monthly">Monthly</button>
+                                </div>
+                            </div>
+                            <div class="chart-box"><canvas id="dashAnalyticsChart"></canvas></div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 data-i18n="chart_segregation">Waste Segregation (SWM Rules)</h3>
+                                    <p class="card-sub">6 Indian source-segregation streams (kg)</p>
+                                </div>
+                            </div>
+                            <div class="chart-box"><canvas id="dashSegregationChart"></canvas></div>
+                        </div>
+                    </div>
+
+                    <div class="grid-2-1">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 data-i18n="ward_stats_title">Ward-Wise Waste Statistics</h3>
+                                    <p class="card-sub">Household coverage, segregation compliance &amp; ward fill levels</p>
+                                </div>
+                            </div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Ward</th>
+                                            <th>District</th>
+                                            <th>Households</th>
+                                            <th>Segregation %</th>
+                                            <th>Avg Fill</th>
+                                            <th>Shift</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dashWardTable"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3 data-i18n="ai_overview_title">AI Overflow &amp; Anomaly Alerts</h3>
+                                    <p class="card-sub" id="dashModelMeta">Random Forest model insights</p>
+                                </div>
+                                <button class="btn-link" data-jump="predictions">AI Center &rarr;</button>
+                            </div>
+                            <div id="dashAiRiskList" class="stack-list"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 2. SMART BIN MANAGEMENT ==================== -->
+                <section id="view-bins" class="view">
+                    <div class="toolbar card">
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="binSearchInput" placeholder="Search bin code, Tamil Nadu locality, or ward...">
+                        </div>
+                        <div class="filter-group">
+                            <select id="binStatusFilter">
+                                <option value="all">All Statuses</option>
+                                <option value="full">Full (&ge;80%)</option>
+                                <option value="warning">Warning (60-79%)</option>
+                                <option value="normal">Normal (19-59%)</option>
+                                <option value="empty">Empty (&le;18%)</option>
+                            </select>
+                            <select id="binCategoryFilter">
+                                <option value="all">All Waste Categories</option>
+                                <option value="Wet Waste">Wet Waste (Organic)</option>
+                                <option value="Dry Waste">Dry Waste</option>
+                                <option value="Domestic Hazardous Waste">Domestic Hazardous</option>
+                                <option value="Sanitary Waste">Sanitary Waste</option>
+                                <option value="E-Waste">E-Waste</option>
+                                <option value="C&D Waste">C&amp;D Waste</option>
+                            </select>
+                            <select id="binSourceFilter">
+                                <option value="all">All Data Sources</option>
+                                <option value="sensor">Hardware Sensor</option>
+                                <option value="simulated">Simulated IoT</option>
+                                <option value="manual">Manual Entry</option>
+                            </select>
+                            <button id="openAddBinBtn" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add Bin</button>
+                        </div>
+                    </div>
+                    <div id="binsGrid" class="bins-grid"></div>
+                </section>
+
+                <!-- ==================== 3. AI PREDICTION CENTER ==================== -->
+                <section id="view-predictions" class="view">
+                    <div class="kpi-grid cols-4">
+                        <div class="kpi-card">
+                            <div class="kpi-head"><span>Random Forest Accuracy</span><span class="kpi-icon purple"><i class="fa-solid fa-bullseye"></i></span></div>
+                            <div class="kpi-value" id="aiAccuracy">-</div>
+                            <div class="kpi-foot" id="aiModelSub">-</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-head"><span>Immediate Dispatch</span><span class="kpi-icon red"><i class="fa-solid fa-bolt"></i></span></div>
+                            <div class="kpi-value text-danger" id="aiImmediate">-</div>
+                            <div class="kpi-foot">Critical bins (&ge;80% / high prob)</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-head"><span>Anomalies Detected</span><span class="kpi-icon amber"><i class="fa-solid fa-wave-square"></i></span></div>
+                            <div class="kpi-value text-warning" id="aiAnomaliesCount">-</div>
+                            <div class="kpi-foot">Z-score |z| &ge; 2.0 spikes</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-head"><span>Avg 24h Projected Fill</span><span class="kpi-icon teal"><i class="fa-solid fa-chart-line"></i></span></div>
+                            <div class="kpi-value text-teal" id="aiAvg24h">-</div>
+                            <div class="kpi-foot"><button id="retrainModelBtn" class="btn-link"><i class="fa-solid fa-rotate"></i> Retrain ML Models</button></div>
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>7-Day Waste Generation Forecast (OLS Regression)</h3>
+                                    <p class="card-sub">Predicted municipal waste volume in metric tonnes &amp; kg</p>
+                                </div>
+                            </div>
+                            <div class="chart-box"><canvas id="aiGenerationChart"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Collection Demand &amp; Fleet Sizing Forecast</h3>
+                                    <p class="card-sub">Predicted overflow bins &amp; compactor trucks needed per day</p>
+                                </div>
+                            </div>
+                            <div class="chart-box"><canvas id="aiDemandChart"></canvas></div>
+                        </div>
+                    </div>
+
+                    <div class="grid-2-1">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Daily &amp; Weekly AI Intelligence Reports</h3>
+                                    <p class="card-sub">Automated insights, abnormal generation alerts &amp; dispatch priorities</p>
+                                </div>
+                                <div class="segmented" id="aiReportTabs">
+                                    <button class="seg-btn active" data-report="daily">Daily Brief</button>
+                                    <button class="seg-btn" data-report="weekly">Weekly Brief</button>
+                                </div>
+                            </div>
+                            <div id="aiReportPanel" class="ai-report-panel"></div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Random Forest Feature Importance</h3>
+                                    <p class="card-sub">Gini importance weights from training set</p>
+                                </div>
+                            </div>
+                            <div class="chart-box sm"><canvas id="aiFeatureChart"></canvas></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <h3>Bin-Level ML Overflow &amp; Anomaly Predictions</h3>
+                                <p class="card-sub">24h/48h fill projections, hours to full, and Z-score anomaly detection</p>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Bin &amp; Locality</th>
+                                        <th>District</th>
+                                        <th>Category</th>
+                                        <th>Current</th>
+                                        <th>24h Pred</th>
+                                        <th>48h Pred</th>
+                                        <th>To Full</th>
+                                        <th>Overflow Prob</th>
+                                        <th>Z-Score</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="aiPredictionsTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 4. ROUTE OPTIMIZATION ==================== -->
+                <section id="view-routes" class="view">
+                    <div class="toolbar card">
+                        <div class="route-controls">
+                            <label class="control-item">
+                                <span>Fill Threshold: <strong id="thresholdVal">75%</strong></span>
+                                <input type="range" id="routeThreshold" min="40" max="90" step="5" value="75">
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="includePredictedChk" checked>
+                                <span>Include AI Overflow Predictions</span>
+                            </label>
+                            <label class="control-item">
+                                <span>Vehicle</span>
+                                <select id="routeVehicleSelect"></select>
+                            </label>
+                        </div>
+                        <div class="filter-group">
+                            <button id="generateRouteBtn" class="btn btn-primary btn-sm"><i class="fa-solid fa-route"></i> Optimize Route</button>
+                            <button id="dispatchRouteBtn" class="btn btn-secondary btn-sm" disabled><i class="fa-solid fa-paper-plane"></i> Dispatch to Fleet</button>
+                        </div>
+                    </div>
+
+                    <div class="kpi-grid cols-5">
+                        <div class="kpi-card compact"><span>Distance</span><strong id="routeDistVal">- km</strong></div>
+                        <div class="kpi-card compact"><span>Est. Time &amp; Traffic</span><strong id="routeTimeVal">- min</strong><small id="routeTrafficSub">-</small></div>
+                        <div class="kpi-card compact"><span>Fuel &amp; Cost (INR)</span><strong id="routeFuelVal">-</strong><small id="routeSavedSub">-</small></div>
+                        <div class="kpi-card compact"><span>Vehicle Payload</span><strong id="routeLoadVal">-</strong><small id="routeCapSub">-</small></div>
+                        <div class="kpi-card compact"><span>Routing Engine</span><strong id="routeEngineVal" style="font-size:0.92rem">-</strong><small id="routeStopsSub">-</small></div>
+                    </div>
+
+                    <div class="grid-2-1">
+                        <div class="card map-card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Tamil Nadu OpenStreetMap Route View</h3>
+                                    <p class="card-sub">Live GPS locations of municipal SWM depots &amp; waste bins</p>
+                                </div>
+                                <div class="map-legend">
+                                    <span><i class="dot-leg depot"></i> Depot</span>
+                                    <span><i class="dot-leg full"></i> Full</span>
+                                    <span><i class="dot-leg warn"></i> Warning</span>
+                                    <span><i class="dot-leg ok"></i> Normal</span>
+                                </div>
+                            </div>
+                            <div id="routeMap" class="route-map"></div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Turn-by-Turn Collection Stops</h3>
+                                    <p class="card-sub" id="routeSkippedNote">Capacity-verified stop order</p>
+                                </div>
+                            </div>
+                            <div id="routeStopsList" class="route-stops-list"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 5. COLLECTION & FLEET MANAGEMENT ==================== -->
+                <section id="view-collections" class="view">
+                    <div class="toolbar card">
+                        <div class="segmented" id="collectionSubTabs">
+                            <button class="seg-btn active" data-ctab="tasks">Collection Tasks &amp; Missed Pickups</button>
+                            <button class="seg-btn" data-ctab="d2d">Door-to-Door Tracking</button>
+                            <button class="seg-btn" data-ctab="fleet">Vehicles &amp; Drivers</button>
+                        </div>
+                        <div class="filter-group">
+                            <button id="openScheduleColBtn" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Schedule Pickup</button>
+                            <button id="openD2DModalBtn" class="btn btn-secondary btn-sm"><i class="fa-solid fa-house-circle-check"></i> Log Door-to-Door</button>
+                            <button id="openAddVehicleBtn" class="btn btn-secondary btn-sm"><i class="fa-solid fa-truck"></i> Add Vehicle</button>
+                        </div>
+                    </div>
+
+                    <div id="ctab-tasks" class="card">
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Bin &amp; Ward</th>
+                                        <th>Waste Type</th>
+                                        <th>Weight</th>
+                                        <th>Vehicle / Driver</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="collectionsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="ctab-d2d" class="card hidden">
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Ward &amp; Local Body</th>
+                                        <th>Households Covered</th>
+                                        <th>Wet (kg)</th>
+                                        <th>Dry (kg)</th>
+                                        <th>Haz/San/E/C&amp;D (kg)</th>
+                                        <th>Segregation %</th>
+                                        <th>Vehicle</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="d2dTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="ctab-fleet" class="bins-grid hidden"></div>
+                </section>
+
+                <!-- ==================== 6. WARD & DISTRICT MANAGEMENT ==================== -->
+                <section id="view-locations" class="view">
+                    <div class="toolbar card">
+                        <div>
+                            <h3>Tamil Nadu Local Body &amp; Ward Registry</h3>
+                            <p class="card-sub">Configure Districts, Corporations, Municipalities, Town Panchayats, Zones &amp; Wards</p>
+                        </div>
+                        <div class="filter-group">
+                            <button id="openAddDistrictBtn" class="btn btn-secondary btn-sm"><i class="fa-solid fa-plus"></i> District</button>
+                            <button id="openAddLocalBodyBtn" class="btn btn-secondary btn-sm"><i class="fa-solid fa-plus"></i> Local Body</button>
+                            <button id="openAddWardBtn" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Ward</button>
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header"><h3>Tamil Nadu Districts &amp; Urban Local Bodies</h3></div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Local Body</th><th>Type</th><th>District</th><th>SWM Depot Coordinates</th></tr></thead>
+                                    <tbody id="localBodiesTable"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h3>Ward Schedules &amp; Sanitary Inspectors</h3></div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Ward</th><th>Local Body</th><th>Households</th><th>Inspector</th><th>Shift</th><th>Seg %</th></tr></thead>
+                                    <tbody id="wardsTable"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 7. CITIZEN COMPLAINTS ==================== -->
+                <section id="view-complaints" class="view">
+                    <div class="grid-2-1">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Citizen Grievance &amp; Waste Reporting</h3>
+                                    <p class="card-sub">Track overflowing bins, missed door-to-door pickups &amp; unsegregated dumping</p>
+                                </div>
+                                <select id="complaintStatusFilter">
+                                    <option value="all">All Statuses</option>
+                                    <option value="open">Open</option>
+                                    <option value="assigned">Assigned</option>
+                                    <option value="in_progress">In Progress</option>
+                                    <option value="resolved">Resolved</option>
+                                </select>
+                            </div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Ticket</th>
+                                            <th>Citizen &amp; Ward</th>
+                                            <th>Category &amp; Issue</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="complaintsTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>File a New Complaint</h3>
+                                    <p class="card-sub">Open to citizens &amp; municipal staff</p>
+                                </div>
+                            </div>
+                            <form id="complaintForm" class="modal-form">
+                                <label>Citizen Name
+                                    <input type="text" id="cmpName" required placeholder="e.g., S. Ananthi">
+                                </label>
+                                <label>Mobile Number
+                                    <input type="text" id="cmpPhone" placeholder="+91 98400 00000">
+                                </label>
+                                <label>Ward / Locality
+                                    <select id="cmpWardSelect"></select>
+                                </label>
+                                <label>Complaint Category
+                                    <select id="cmpCategory">
+                                        <option value="Overflowing Bin">Overflowing Bin</option>
+                                        <option value="Missed Door-to-Door Pickup">Missed Door-to-Door Pickup</option>
+                                        <option value="Unsegregated Dumping">Unsegregated Dumping</option>
+                                        <option value="Sanitary & E-Waste Drop">Sanitary &amp; E-Waste Drop</option>
+                                        <option value="Damaged Bin">Damaged Bin</option>
+                                    </select>
+                                </label>
+                                <label>Street / Landmark
+                                    <input type="text" id="cmpLocation" required placeholder="Near Bus Stand / Cross Street">
+                                </label>
+                                <label>Description
+                                    <textarea id="cmpDesc" rows="3" required placeholder="Describe the waste collection issue..."></textarea>
+                                </label>
+                                <button type="submit" class="btn btn-primary full-width">Submit Grievance Ticket</button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== 8. ADMIN & REPORTS ==================== -->
+                <section id="view-admin" class="view">
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Role-Based User Management</h3>
+                                    <p class="card-sub">Admin, Municipal Staff, Driver &amp; Citizen accounts</p>
+                                </div>
+                                <button id="openAddUserBtn" class="btn btn-primary btn-sm"><i class="fa-solid fa-user-plus"></i> Add User</button>
+                            </div>
+                            <div id="adminAuthBanner" class="auth-banner hidden">
+                                <i class="fa-solid fa-lock"></i>
+                                <span>Sign in as <strong>Admin</strong> to manage system user roles &amp; permissions.</span>
+                                <button id="adminLoginPromptBtn" class="btn btn-primary btn-sm">Admin Login</button>
+                            </div>
+                            <div id="usersTableWrap" class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+                                    <tbody id="usersTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Tamil Nadu SWM Reports &amp; Exports</h3>
+                                    <p class="card-sub">Summary metrics in kg / tonnes &amp; CSV audit download</p>
+                                </div>
+                                <div class="filter-group">
+                                    <a href="/api/reports/export" class="btn btn-secondary btn-sm" download><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+                                    <button id="printReportBtn" class="btn btn-primary btn-sm"><i class="fa-solid fa-print"></i> Print</button>
+                                </div>
+                            </div>
+                            <div id="reportSummaryStats" class="report-stats-grid"></div>
+                            <div class="chart-box sm"><canvas id="adminWasteTypeChart"></canvas></div>
+                        </div>
+                    </div>
+                </section>
+            </main>
         </div>
-        <ul class="nav-links">
-            <li class="active"><a href="index.html"><i class="fa-solid fa-chart-pie"></i> Dashboard</a></li>
-            <li><a href="route.html"><i class="fa-solid fa-truck-fast"></i> Route Optimizer</a></li>
-            <li><a href="analytics.html"><i class="fa-solid fa-chart-line"></i> Analytics</a></li>
-        </ul>
-    </nav>
+    </div>
 
-    <main class="content">
-        <header>
-            <div class="header-title">
-                <h1>Overview Dashboard</h1>
-                <p>Real-time IoT Monitor</p>
+    <!-- ==================== MODALS ==================== -->
+    <div id="authModal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Sign In — SmartWaste.AI</h3>
+                <button class="icon-btn modal-close" data-close="authModal"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="header-actions">
-                <button id="refreshBtn" class="premium-btn"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+            <div class="tabs">
+                <button class="tab-btn active" data-auth-tab="login">Sign In</button>
+                <button class="tab-btn" data-auth-tab="register">Citizen / Staff Register</button>
             </div>
-        </header>
+            <form id="loginForm" class="modal-form">
+                <label>Email <input type="email" id="loginEmail" required placeholder="admin@tnwaste.gov.in"></label>
+                <label>Password <input type="password" id="loginPassword" required placeholder="••••••••"></label>
+                <div class="demo-creds">
+                    <span>Demo Roles:</span>
+                    <button type="button" class="chip" data-demo="admin@tnwaste.gov.in|admin123">Admin</button>
+                    <button type="button" class="chip" data-demo="staff@tnwaste.gov.in|staff123">Municipal Staff</button>
+                    <button type="button" class="chip" data-demo="driver@tnwaste.gov.in|driver123">Driver</button>
+                    <button type="button" class="chip" data-demo="citizen@tnwaste.gov.in|citizen123">Citizen</button>
+                </div>
+                <button type="submit" class="btn btn-primary full-width">Sign In</button>
+            </form>
+            <form id="registerForm" class="modal-form hidden">
+                <label>Full Name <input type="text" id="regName" required></label>
+                <label>Email <input type="email" id="regEmail" required></label>
+                <label>Mobile <input type="text" id="regPhone" placeholder="+91 98400 00000"></label>
+                <label>Role
+                    <select id="regRole">
+                        <option value="citizen">Citizen</option>
+                        <option value="staff">Municipal Staff</option>
+                        <option value="driver">Driver</option>
+                    </select>
+                </label>
+                <label>Password (min 6 chars) <input type="password" id="regPassword" required minlength="6"></label>
+                <button type="submit" class="btn btn-primary full-width">Create Account</button>
+            </form>
+        </div>
+    </div>
 
-        <section class="kpi-cards">
-            <div class="card kpi-card">
-                <div class="kpi-icon total"><i class="fa-solid fa-trash-can"></i></div>
-                <div class="kpi-info">
-                    <p>Total Bins</p>
-                    <h3 id="totalBins">-</h3>
-                </div>
+    <div id="binModal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="binModalTitle">Add Tamil Nadu Smart Bin</h3>
+                <button class="icon-btn modal-close" data-close="binModal"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="card kpi-card">
-                <div class="kpi-icon critical"><i class="fa-solid fa-triangle-exclamation"></i></div>
-                <div class="kpi-info">
-                    <p>Critical / Overflow</p>
-                    <h3 id="criticalBins">-</h3>
+            <form id="binForm" class="modal-form">
+                <input type="hidden" id="binEditId">
+                <label>Locality / Street Name <input type="text" id="binLocationInput" required placeholder="e.g., Mylapore Tank Road"></label>
+                <label>Ward <select id="binWardSelect"></select></label>
+                <div class="form-row">
+                    <label>Waste Category
+                        <select id="binTypeInput">
+                            <option value="Wet Waste">Wet Waste (Organic)</option>
+                            <option value="Dry Waste">Dry Waste</option>
+                            <option value="Domestic Hazardous Waste">Domestic Hazardous</option>
+                            <option value="Sanitary Waste">Sanitary Waste</option>
+                            <option value="E-Waste">E-Waste</option>
+                            <option value="C&D Waste">C&amp;D Waste</option>
+                        </select>
+                    </label>
+                    <label>Fill Level (%) <input type="number" id="binFillInput" min="0" max="100" step="0.1" value="40" required></label>
                 </div>
-            </div>
-            <div class="card kpi-card">
-                <div class="kpi-icon normal"><i class="fa-solid fa-check"></i></div>
-                <div class="kpi-info">
-                    <p>Normal Bins</p>
-                    <h3 id="normalBins">-</h3>
+                <div class="form-row">
+                    <label>Capacity (Liters) <input type="number" id="binCapInput" min="60" max="1100" step="20" value="360" required></label>
+                    <label>Data Source
+                        <select id="binSourceInput">
+                            <option value="manual">Manual Entry</option>
+                            <option value="sensor">Hardware Sensor</option>
+                            <option value="simulated">Simulated IoT</option>
+                        </select>
+                    </label>
                 </div>
-            </div>
-            <div class="card kpi-card">
-                <div class="kpi-icon pred"><i class="fa-solid fa-brain"></i></div>
-                <div class="kpi-info">
-                    <p>Predicted Alerts</p>
-                    <h3 id="predictedBins">-</h3>
+                <div class="form-row">
+                    <label>Latitude <input type="number" id="binLatInput" step="0.0001" value="13.0338" required></label>
+                    <label>Longitude <input type="number" id="binLngInput" step="0.0001" value="80.2687" required></label>
                 </div>
-            </div>
-        </section>
+                <button type="submit" class="btn btn-primary full-width">Save Smart Bin</button>
+            </form>
+        </div>
+    </div>
 
-        <section class="main-panel">
-            <div class="card table-card">
-                <div class="card-header">
-                    <h3>IoT Bin Status</h3>
-                </div>
-                <div class="table-container">
-                    <table id="binsTable">
-                        <thead>
-                            <tr>
-                                <th>Bin ID</th>
-                                <th>Location</th>
-                                <th>Fill Level</th>
-                                <th>Status</th>
-                                <th>AI Prediction</th>
-                                <th>Last Updated</th>
-                            </tr>
-                        </thead>
-                        <tbody id="binsList">
-                            <!-- Rows will be populated by JS -->
-                            <tr><td colspan="6" class="table-loading">Loading sensors data...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
+    <div id="collectionModal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Schedule Bin Collection</h3>
+                <button class="icon-btn modal-close" data-close="collectionModal"><i class="fa-solid fa-xmark"></i></button>
             </div>
-        </section>
-    </main>
+            <form id="collectionForm" class="modal-form">
+                <label>Select Bin <select id="colBinSelect" required></select></label>
+                <label>Assign Vehicle <select id="colVehicleSelect"></select></label>
+                <label>Notes <input type="text" id="colNotesInput" placeholder="Morning priority pickup"></label>
+                <button type="submit" class="btn btn-primary full-width">Schedule Pickup</button>
+            </form>
+        </div>
+    </div>
 
-    <script src="script.js"></script>
+    <div id="d2dModal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Log Door-to-Door Ward Collection</h3>
+                <button class="icon-btn modal-close" data-close="d2dModal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="d2dForm" class="modal-form">
+                <label>Ward <select id="d2dWardSelect" required></select></label>
+                <div class="form-row">
+                    <label>Households Covered <input type="number" id="d2dHouseholds" required value="2800"></label>
+                    <label>Segregation Compliance % <input type="number" id="d2dSegPct" step="0.1" value="86.5"></label>
+                </div>
+                <div class="form-row">
+                    <label>Wet Waste (kg) <input type="number" id="d2dWet" step="0.1" value="1650"></label>
+                    <label>Dry Waste (kg) <input type="number" id="d2dDry" step="0.1" value="780"></label>
+                </div>
+                <div class="form-row">
+                    <label>Hazardous + Sanitary (kg) <input type="number" id="d2dHaz" step="0.1" value="95"></label>
+                    <label>E-Waste + C&amp;D (kg) <input type="number" id="d2dOther" step="0.1" value="140"></label>
+                </div>
+                <label>Vehicle Registration <input type="text" id="d2dVehicle" value="TN-01-G-4821"></label>
+                <button type="submit" class="btn btn-primary full-width">Record Collection Log</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="vehicleModal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Add Municipal Collection Vehicle</h3>
+                <button class="icon-btn modal-close" data-close="vehicleModal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="vehicleForm" class="modal-form">
+                <div class="form-row">
+                    <label>Registration No <input type="text" id="vehCodeInput" required placeholder="TN-01-G-6021"></label>
+                    <label>Local Body <select id="vehLocalBodySelect"></select></label>
+                </div>
+                <div class="form-row">
+                    <label>Driver Name <input type="text" id="vehDriverInput" required placeholder="R. Vignesh"></label>
+                    <label>Driver Phone <input type="text" id="vehPhoneInput" placeholder="+91 98400 12345"></label>
+                </div>
+                <div class="form-row">
+                    <label>Capacity (kg) <input type="number" id="vehCapInput" value="4000"></label>
+                    <label>Mileage (km/L) <input type="number" id="vehKmplInput" step="0.1" value="4.5"></label>
+                </div>
+                <button type="submit" class="btn btn-primary full-width">Register Vehicle</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="locationModal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="locationModalTitle">Add Location</h3>
+                <button class="icon-btn modal-close" data-close="locationModal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="locationForm" class="modal-form">
+                <input type="hidden" id="locKind">
+                <div id="locFields"></div>
+                <button type="submit" class="btn btn-primary full-width">Save</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="userModal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Add User Account</h3>
+                <button class="icon-btn modal-close" data-close="userModal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="userForm" class="modal-form">
+                <label>Name <input type="text" id="usrNameInput" required></label>
+                <label>Email <input type="email" id="usrEmailInput" required></label>
+                <label>Role
+                    <select id="usrRoleInput">
+                        <option value="staff">Municipal Staff</option>
+                        <option value="driver">Driver</option>
+                        <option value="citizen">Citizen</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </label>
+                <label>Password (min 6 chars) <input type="password" id="usrPasswordInput" required minlength="6"></label>
+                <button type="submit" class="btn btn-primary full-width">Create User</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/app.js"></script>
 </body>
 </html>
