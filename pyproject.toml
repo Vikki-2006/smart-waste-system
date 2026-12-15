@@ -1,0 +1,14 @@
+[project]
+name = "smart-waste-system"
+version = "1.0.0"
+description = "AI-Powered Smart Waste Management and Route Optimization Platform for Tamil Nadu"
+requires-python = ">=3.9"
+dependencies = [
+    "flask>=3.0.0",
+    "werkzeug>=3.0.0",
+    "itsdangerous>=2.1.0",
+    "flask-cors>=4.0.0",
+]
+
+[tool.vercel]
+entrypoint = "backend.app:app"

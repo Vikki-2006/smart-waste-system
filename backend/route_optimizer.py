@@ -4,7 +4,10 @@ import json
 import math
 import urllib.request
 
-from config import Config
+try:
+    from .config import Config
+except ImportError:
+    from config import Config
 
 DEFAULT_TN_DEPOT = {
     "id": 0,
@@ -56,6 +59,44 @@ def _build_road_graph(nodes):
         for d, v in dists[:min(4, len(dists))]:
             graph[u][v] = round(d, 3)
             graph[v][u] = round(d, 3)
+
+    # Ensure single connected component across districts via nearest inter-cluster bridges
+    if ids:
+        visited = set()
+        queue = [ids[0]]
+        while queue:
+            cur = queue.pop(0)
+            if cur in visited:
+                continue
+            visited.add(cur)
+            queue.extend(n for n in graph[cur] if n not in visited)
+
+        while len(visited) < len(ids):
+            best_pair = None
+            best_d = float("inf")
+            for u in visited:
+                lat_u, lng_u = coords[u]
+                for v in ids:
+                    if v in visited:
+                        continue
+                    lat_v, lng_v = coords[v]
+                    d = max(0.2, haversine_km(lat_u, lng_u, lat_v, lng_v) * road_factor)
+                    if d < best_d:
+                        best_d = d
+                        best_pair = (u, v)
+            if not best_pair:
+                break
+            u, v = best_pair
+            graph[u][v] = round(best_d, 3)
+            graph[v][u] = round(best_d, 3)
+            queue = [v]
+            while queue:
+                cur = queue.pop(0)
+                if cur in visited:
+                    continue
+                visited.add(cur)
+                queue.extend(n for n in graph[cur] if n not in visited)
+
     return graph, coords
 
 

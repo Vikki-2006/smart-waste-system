@@ -9,10 +9,16 @@ from flask import Flask, Response, g, jsonify, request, send_from_directory
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash
 
-from config import Config
-import database as db
-import model
-import route_optimizer as router
+try:
+    from .config import Config
+    from . import database as db
+    from . import model
+    from . import route_optimizer as router
+except ImportError:
+    from config import Config
+    import database as db
+    import model
+    import route_optimizer as router
 
 try:
     from flask_cors import CORS
@@ -20,7 +26,8 @@ try:
 except ImportError:
     HAS_FLASK_CORS = False
 
-app = Flask(__name__, static_folder="../frontend", static_url_path="")
+FRONTEND_DIR = Config.FRONTEND_DIR
+app = Flask(__name__, static_folder=FRONTEND_DIR, static_url_path="")
 app.config["SECRET_KEY"] = Config.SECRET_KEY
 serializer = URLSafeTimedSerializer(app.config["SECRET_KEY"])
 
@@ -129,14 +136,14 @@ def _enrich_bins(bins):
 
 @app.route("/")
 def serve_index():
-    return send_from_directory(app.static_folder, "index.html")
+    return send_from_directory(FRONTEND_DIR, "index.html")
 
 
 @app.route("/<path:path>")
 def serve_static_file(path):
-    full_path = os.path.join(app.static_folder, path)
+    full_path = os.path.join(FRONTEND_DIR, path)
     if os.path.exists(full_path) and os.path.isfile(full_path):
-        return send_from_directory(app.static_folder, path)
+        return send_from_directory(FRONTEND_DIR, path)
     return jsonify({"error": "Resource not found"}), 404
 
 

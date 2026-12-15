@@ -3,11 +3,22 @@ import json
 import math
 import os
 import random
+import tempfile
 from datetime import datetime, timedelta
+
+try:
+    from .config import Config
+except ImportError:
+    from config import Config
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_DATA_PATH = os.path.join(BASE_DIR, "dataset", "waste_data.csv")
 MODEL_JSON_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "trained_model.json")
+WRITABLE_MODEL_PATH = (
+    os.path.join("/tmp" if os.name != "nt" else tempfile.gettempdir(), "trained_model.json")
+    if Config.IS_VERCEL
+    else MODEL_JSON_PATH
+)
 
 _MODEL_CACHE = None
 
@@ -258,7 +269,7 @@ def train_model(data_path=DEFAULT_DATA_PATH):
         "trained_at": datetime.now().strftime("%d/%m/%Y %H:%M"),
     }
 
-    with open(MODEL_JSON_PATH, "w", encoding="utf-8") as f:
+    with open(WRITABLE_MODEL_PATH, "w", encoding="utf-8") as f:
         json.dump(artifact, f)
 
     _MODEL_CACHE = artifact
@@ -269,10 +280,11 @@ def _get_model():
     global _MODEL_CACHE
     if _MODEL_CACHE is not None:
         return _MODEL_CACHE
-    if os.path.exists(MODEL_JSON_PATH):
-        with open(MODEL_JSON_PATH, "r", encoding="utf-8") as f:
-            _MODEL_CACHE = json.load(f)
-            return _MODEL_CACHE
+    for candidate in (WRITABLE_MODEL_PATH, MODEL_JSON_PATH):
+        if os.path.exists(candidate):
+            with open(candidate, "r", encoding="utf-8") as f:
+                _MODEL_CACHE = json.load(f)
+                return _MODEL_CACHE
     if os.path.exists(DEFAULT_DATA_PATH):
         return train_model(DEFAULT_DATA_PATH)
     return {

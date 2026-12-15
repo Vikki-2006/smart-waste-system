@@ -1,10 +1,14 @@
 import os
 import random
+import shutil
 import sqlite3
 from datetime import datetime, timedelta
 from werkzeug.security import generate_password_hash
 
-from config import Config
+try:
+    from .config import Config
+except ImportError:
+    from config import Config
 
 DB_PATH = Config.DB_PATH
 
@@ -99,7 +103,18 @@ DEFAULT_VEHICLES = [
 ]
 
 
+def _ensure_writable_db():
+    """On read-only serverless platforms (e.g., Vercel), copy bundled DB to /tmp once."""
+    if DB_PATH != Config.SOURCE_DB_PATH and not os.path.exists(DB_PATH):
+        db_dir = os.path.dirname(DB_PATH)
+        if db_dir:
+            os.makedirs(db_dir, exist_ok=True)
+        if os.path.exists(Config.SOURCE_DB_PATH):
+            shutil.copy2(Config.SOURCE_DB_PATH, DB_PATH)
+
+
 def get_db_connection():
+    _ensure_writable_db()
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
