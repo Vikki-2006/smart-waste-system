@@ -1,4 +1,3 @@
-
 # SmartWaste TN — AI-Powered Smart Waste Management & Route Optimization Platform  [![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://smart-waste-system-tau.vercel.app/#dashboard)
 
 
