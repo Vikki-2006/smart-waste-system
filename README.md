@@ -1,6 +1,8 @@
 # SmartWaste TN — AI-Powered Smart Waste Management & Route Optimization Platform  [![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://smart-waste-system-tau.vercel.app/#dashboard)
 
 
+
+
 A production-oriented Smart City Solid Waste Management (SWM) platform built specifically for **Tamil Nadu Urban Local Bodies** (Corporations, Municipalities, and Town Panchayats), integrating real **Machine Learning (Random Forest, OLS Regression, Z-Score Anomaly Detection)**, **OpenStreetMap + Leaflet** geospatial mapping, **Capacity-Aware Route Optimization**, **Indian SWM Rules 2016 6-stream segregation**, **Door-to-Door tracking**, **Citizen Grievance Portal**, and **English / தமிழ் (Tamil)** localization.
 
 ---
